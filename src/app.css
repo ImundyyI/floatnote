@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: linear-gradient(160deg, #16161e, #1f2036);
+  color: var(--text);
+  font: var(--font-size) / 1.5 var(--font);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 10px;
+  height: 100%;
+  /* The safe-area insets keep content clear of the iPhone notch and home bar. */
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+.panel {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  min-width: 0;
+}
+
+.sidebar { display: flex; flex-direction: column; padding: 16px; min-height: 0; }
+.sidebar-body { flex: 1; overflow-y: auto; }
+.sidebar footer { border-top: 1px solid var(--border); padding-top: 12px; }
+
+.label { color: var(--muted); font-size: 0.85em; font-weight: 400; text-transform: uppercase; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.notebook { color: var(--accent); font-size: 1em; margin: 0 0 4px; }
+
+.tree { list-style: none; margin: 0; padding-left: 12px; }
+.tree-page { color: var(--muted); }
+
+.page { position: relative; overflow: auto; }
+.empty { display: grid; place-content: center; height: 100%; text-align: center; }
+.empty h1 {
+  margin: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.menu-button { display: none; }
+
+button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  /* 44px is Apple's minimum comfortable touch target. */
+  min-height: 44px;
+  padding: 0 14px;
+}
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .shell { grid-template-columns: 1fr; position: relative; }
+  .menu-button { display: block; position: absolute; top: 12px; left: 12px; }
+  .sidebar { display: none; }
+  .sidebar.open {
+    display: flex;
+    position: absolute;
+    z-index: 1;
+    /* Starts below the button, which has to stay reachable to close the panel. */
+    inset: calc(max(10px, env(safe-area-inset-top)) + 68px) max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+}
