@@ -1,0 +1,20 @@
+/* FloatBar's default theme, from the [theme] section of its CONTRACT.md. */
+:root {
+  --background: #1a1b26;
+  --surface: #2a2e42;
+  --text: #c0caf5;
+  --muted: #9aa5ce;
+  --accent: #7aa2f7;
+  --accent2: #bb9af7;
+  --border: #3b4261;
+  --radius: 16px;
+  --font: "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrains Mono", "JetBrains Mono Variable",
+    "Cascadia Mono", "Segoe UI", monospace;
+  --font-size: 13px;
+  color-scheme: dark;
+}
+
+@media (max-width: 700px) {
+  /* FloatBar's 13px is too small to read comfortably on a phone. */
+  :root { --font-size: 16px; }
+}
