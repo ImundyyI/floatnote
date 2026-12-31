@@ -1,4 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { PanelLeft, SquarePen } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react";
 import { PageList } from "./components/PageList";
 import { PageView } from "./components/PageView";
@@ -11,14 +12,20 @@ import { ImportDialog } from "./import/ImportDialog";
 import { buildSectionTree, listTrash, pagesOf, RECOVERED_ID } from "./model/library";
 import type { Assets } from "./store/assets";
 import type { Notes } from "./store/notes";
+import { BackupDialog } from "./backup/BackupDialog";
+import type { Backups } from "./backup/backups";
 import type { Sync } from "./sync/sync";
 import { SyncDialog } from "./sync/SyncDialog";
+import { NARROW, useMedia } from "./web/media";
+import { updates } from "./web/offline";
 
 /** What is open, remembered between launches. */
 interface View {
   sectionId: string | null;
   pageId: string | null;
   collapsed: string[];
+  /** Whether the notebooks are hidden on a wide screen, to have more room for the page. */
+  hidden: boolean;
 }
 
 /** Where the view is remembered. Each device has its own. */
@@ -29,7 +36,7 @@ const VIEW_KEY = "floatnote.view";
  * @returns The view, or an empty one.
  */
 function loadView(): View {
-  const empty: View = { sectionId: null, pageId: null, collapsed: [] };
+  const empty: View = { sectionId: null, pageId: null, collapsed: [], hidden: false };
   try {
     return { ...empty, ...JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}") };
   } catch {
@@ -38,20 +45,35 @@ function loadView(): View {
 }
 
 /**
+ * Stands in for the backups where there are none.
+ * @returns A function that does nothing.
+ */
+const neverChanges = () => () => {};
+
+/**
  * The app: notebooks, the pages of the open section, and the open page.
  * @param props - Component props.
  * @param props.notes - The user's notes.
  * @param props.assets - Where images are stored.
  * @param props.sync - The connection to the sync server.
+ * @param props.backups - The user's backups, or null where there are no folders to save to.
+ * @param props.startPage - A page to open instead of the last one.
  * @returns The whole app.
  */
-export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; sync: Sync }) {
+export function App(props: { notes: Notes; assets: Assets; sync: Sync; backups: Backups | null; startPage?: string }) {
+  const { notes, assets, sync, backups, startPage } = props;
   const { raw, library, saveError } = useSyncExternalStore(notes.subscribe, notes.getSnapshot);
   const syncState = useSyncExternalStore(sync.subscribe, sync.getSnapshot);
-  const [view, setView] = useState(loadView);
+  const backupState = useSyncExternalStore(backups?.subscribe ?? neverChanges, () => backups?.getSnapshot() ?? null);
+  const updateReady = useSyncExternalStore(updates.subscribe, updates.ready);
+  const narrow = useMedia(NARROW);
+  const [view, setView] = useState(() => {
+    const start = notes.getSnapshot().library.pages.find((p) => p.id === startPage);
+    return start ? { ...loadView(), sectionId: start.sectionId, pageId: start.id } : loadView();
+  });
   const [renaming, setRenaming] = useState<Ref | null>(null);
   const [menu, setMenu] = useState<{ item: Ref; rect: { left: number; top: number; bottom: number } } | null>(null);
-  const [dialog, setDialog] = useState<"search" | "trash" | "import" | "sync" | null>(null);
+  const [dialog, setDialog] = useState<"search" | "trash" | "import" | "sync" | "backup" | null>(null);
   /** Whether the notebook panels are open on narrow screens, where they cover the page. */
   const [drawer, setDrawer] = useState(false);
 
@@ -110,6 +132,7 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
   const newSection = (notebookId: string, parentId: string | null) => {
     const id = notes.createSection(notebookId, parentId);
     setView((v) => ({
+      ...v,
       sectionId: id,
       pageId: null,
       // Its container has to be open for the new section to show.
@@ -205,8 +228,9 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
     return entries;
   };
 
+  const panelsShown = narrow ? drawer : !view.hidden;
   return (
-    <div className={drawer ? "shell drawer-open" : "shell"}>
+    <div className={`shell${drawer ? " drawer-open" : ""}${view.hidden ? " panels-hidden" : ""}`}>
       <div className="panels" id="notebooks">
         <Sidebar
           library={library}
@@ -215,6 +239,7 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           trashCount={trash.length}
           canImport={isTauri()}
           sync={syncState}
+          backup={backupState}
           actions={actions}
           onToggle={(id) =>
             setView((v) => ({
@@ -228,11 +253,14 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           onImport={() => setDialog("import")}
           onTrash={() => setDialog("trash")}
           onSync={() => setDialog("sync")}
+          onBackup={() => setDialog("backup")}
+          onUpdate={updateReady ? updates.install : null}
         />
         {section && (
           <PageList
             section={section}
             pages={pages}
+            texts={notes.pageTexts()}
             selectedPage={page?.id ?? null}
             actions={actions}
             onSelect={openPage}
@@ -242,10 +270,22 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
       </div>
 
       <main className="panel page">
-        {/* Hidden by app.css on wide screens, where the panels are always visible. */}
-        <button className="menu-button" aria-expanded={drawer} aria-controls="notebooks" onClick={() => setDrawer(!drawer)}>
-          {drawer ? "Close" : "Notebooks"}
-        </button>
+        {/* On wide screens app.css leaves only the first icon of this. */}
+        <div className="page-bar">
+          <button
+            className="menu-button"
+            title={panelsShown ? "Hide notebooks" : "Show notebooks"}
+            aria-label={panelsShown ? "Hide notebooks" : "Show notebooks"}
+            aria-expanded={panelsShown}
+            aria-controls="notebooks"
+            onClick={() => (narrow ? setDrawer(!drawer) : setView((v) => ({ ...v, hidden: !v.hidden })))}
+          >
+            <PanelLeft size={16} /> <span>{drawer ? "Close" : "Notebooks"}</span>
+          </button>
+          <button className="quick-button" onClick={() => openPage(notes.quickNote())}>
+            <SquarePen size={16} /> Quick note
+          </button>
+        </div>
         {saveError && (
           <p className="error" role="alert">
             Your latest changes could not be saved on this device: {saveError}
@@ -295,6 +335,9 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           }}
           onClose={() => setDialog(null)}
         />
+      )}
+      {dialog === "backup" && backups && (
+        <BackupDialog backups={backups} onOpen={openNotebook} onClose={() => setDialog(null)} />
       )}
       {dialog === "sync" && <SyncDialog sync={sync} onClose={() => setDialog(null)} />}
       {dialog === "import" && (

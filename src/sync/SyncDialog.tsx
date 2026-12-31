@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { encode } from "uqr";
 import { Dialog } from "../components/Dialog";
 import { openLink } from "../editor/open-link";
 import type { Sync, SyncState } from "./sync";
@@ -25,6 +26,22 @@ export function syncLabel(state: SyncState): string {
   // Exchanges are short and frequent, so only the first one is worth showing.
   if (state.status === "syncing" && state.lastSync) return LABELS.synced;
   return LABELS[state.status];
+}
+
+/**
+ * A code to scan with a camera.
+ * @param props - Component props.
+ * @param props.text - What the code says.
+ * @returns The picture.
+ */
+function ScanCode({ text }: { text: string }) {
+  const { data, size } = encode(text, { border: 3 });
+  const dots = data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? `M${x},${y}h1v1h-1z` : [])));
+  return (
+    <svg className="scan-code" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Code to scan" shapeRendering="crispEdges">
+      <path d={dots.join("")} />
+    </svg>
+  );
 }
 
 /**
@@ -115,7 +132,11 @@ export function SyncDialog({ sync, onClose }: { sync: Sync; onClose: () => void 
         <p className="muted">Your changes are saved on this device and will be sent when there is a connection.</p>
       )}
       <h3>Connect another device</h3>
-      <p>Open Sync on the other device and paste this code there. Anyone who has it can read and change your notes.</p>
+      <p>
+        Scan the code with the camera of an iPhone or iPad. On a computer, open Sync and paste it there. Anyone who has the
+        code can read and change your notes.
+      </p>
+      {showCode && <ScanCode text={code} />}
       {showCode ? (
         <div className="sync-code">
           <input readOnly aria-label="Sync code" value={code} onFocus={(event) => event.target.select()} />

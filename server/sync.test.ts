@@ -1,5 +1,6 @@
 /** Runs the real server in Cloudflare's local runtime, with real devices that only lack a screen. */
 import "fake-indexeddb/auto";
+import { mkdirSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { unstable_startWorker } from "wrangler";
 import * as Y from "yjs";
@@ -57,6 +58,8 @@ const device = async (sendDelay = 1e6, fetchImages = true) => {
 const wrongKey = "0".repeat(64);
 
 beforeAll(() => {
+  // Where the web version goes. The server does not start without it.
+  mkdirSync("dist", { recursive: true });
   URL.createObjectURL = () => "blob:test";
 });
 beforeEach(async () => {

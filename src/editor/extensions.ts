@@ -12,6 +12,7 @@ import { Markdown } from "@tiptap/markdown";
 import type { Node } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import type { KatexOptions } from "katex";
+import { Drawing } from "../drawing/extension";
 
 /** How equations are drawn. A mistake is shown in red instead of stopping the page. */
 export const katexOptions: KatexOptions = { throwOnError: false, errorColor: "#f7768e" };
@@ -78,10 +79,15 @@ const storedImage = (resolve: (src: string) => Promise<string | null>) =>
  * @param options - Settings for the editor. Leave them out when there is no editor on screen.
  * @param options.onMathClick - Called when the user clicks an equation.
  * @param options.resolveImage - Turns a stored image address into one the browser can show.
+ * @param options.drawing - The drawing block, when it should be shown and not only stored.
  * @returns The extensions.
  */
 export function pageExtensions(
-  options: { onMathClick?: MathClick; resolveImage?: (src: string) => Promise<string | null> } = {},
+  options: {
+    onMathClick?: MathClick;
+    resolveImage?: (src: string) => Promise<string | null>;
+    drawing?: typeof Drawing;
+  } = {},
 ): Extensions {
   return [
     StarterKit.configure({
@@ -102,17 +108,21 @@ export function pageExtensions(
     Formula.configure({ katexOptions, onClick: options.onMathClick }),
     FormulaBlock.configure({ katexOptions: { ...katexOptions, displayMode: true }, onClick: options.onMathClick }),
     storedImage(options.resolveImage ?? (async () => null)),
+    options.drawing ?? Drawing,
     Markdown,
   ];
 }
 
+/** What stands for blocks without text. */
+const LEAF_NAMES: Record<string, string> = { drawing: "Drawing", image: "Image" };
+
 /**
- * Gives a page's plain text, with equations as LaTeX, for search.
+ * Gives a page's plain text, with equations as LaTeX, for search and for naming untitled pages.
  * @param doc - The page's contents.
  * @returns The text.
  */
 export function plainText(doc: Node): string {
-  return doc.textBetween(0, doc.content.size, " ", (leaf) => leaf.attrs.latex ?? " ").trim();
+  return doc.textBetween(0, doc.content.size, " ", (leaf) => leaf.attrs.latex ?? LEAF_NAMES[leaf.type.name] ?? " ").trim();
 }
 
 /**

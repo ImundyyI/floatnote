@@ -1,0 +1,10 @@
+{
+  "id": "/",
+  "name": "FloatNote",
+  "short_name": "FloatNote",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#16161e",
+  "theme_color": "#1A1B26",
+  "icons": [{ "src": "/icon.png", "sizes": "200x200", "type": "image/png" }]
+}

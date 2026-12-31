@@ -1,5 +1,7 @@
-import { Book, Cloud, CloudAlert, CloudOff, FileInput, Plus, Search, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, Book, Cloud, CloudAlert, CloudOff, FileInput, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { buildSectionTree, type Library, type SectionNode } from "../model/library";
+import { backupLabel } from "../backup/BackupDialog";
+import type { BackupState } from "../backup/backups";
 import { syncLabel } from "../sync/SyncDialog";
 import type { SyncState } from "../sync/sync";
 import { Row, type RowActions } from "./Row";
@@ -14,6 +16,8 @@ export interface SidebarProps {
   /** Whether this device can read OneNote files. */
   canImport: boolean;
   sync: SyncState;
+  /** Missing where there are no folders to save to, as on a phone. */
+  backup: BackupState | null;
   actions: RowActions;
   onToggle: (id: string) => void;
   onSelectSection: (id: string) => void;
@@ -22,6 +26,9 @@ export interface SidebarProps {
   onImport: () => void;
   onTrash: () => void;
   onSync: () => void;
+  onBackup: () => void;
+  /** Restarts with a new version, when one is ready. */
+  onUpdate: (() => void) | null;
 }
 
 /**
@@ -59,7 +66,8 @@ function Sections({ nodes, depth, sidebar }: { nodes: SectionNode[]; depth: numb
  * @returns The panel.
  */
 export function Sidebar(props: SidebarProps) {
-  const { library, sync } = props;
+  const { library, sync, backup } = props;
+  const BackupIcon = backup?.folder && !backup.error ? Archive : ArchiveX;
   const SyncIcon = { failed: CloudAlert, refused: CloudAlert, offline: CloudOff, off: CloudOff }[sync.status as string] ?? Cloud;
   return (
     <nav className="panel sidebar" aria-label="Notebooks">
@@ -98,6 +106,11 @@ export function Sidebar(props: SidebarProps) {
         <button className="footer-button" onClick={props.onSync}>
           <SyncIcon size={14} /> {syncLabel(sync)}
         </button>
+        {backup && (
+          <button className="footer-button" onClick={props.onBackup}>
+            <BackupIcon size={14} /> {backupLabel(backup)}
+          </button>
+        )}
         {props.canImport && (
           <button className="footer-button" onClick={props.onImport}>
             <FileInput size={14} /> Import from OneNote
@@ -106,6 +119,11 @@ export function Sidebar(props: SidebarProps) {
         <button className="footer-button" onClick={props.onTrash}>
           <Trash2 size={14} /> Trash{props.trashCount > 0 && ` (${props.trashCount})`}
         </button>
+        {props.onUpdate && (
+          <button className="footer-button" onClick={props.onUpdate}>
+            <RefreshCw size={14} /> Restart to update
+          </button>
+        )}
         <span className="muted version">FloatNote {__APP_VERSION__}</span>
       </footer>
     </nav>

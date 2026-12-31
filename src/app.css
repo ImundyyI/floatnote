@@ -1,6 +1,8 @@
 * { box-sizing: border-box; }
 
-html, body, #root { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; }
+/* Shrinks while the on-screen keyboard is open, see web/keyboard.ts. */
+#root { height: var(--app-height, 100%); }
 
 body {
   background: linear-gradient(160deg, #16161e, #1f2036);
@@ -82,7 +84,17 @@ body {
   color: transparent;
 }
 
-.menu-button { display: none; }
+.page-bar { left: 8px; position: absolute; top: 6px; z-index: 1; }
+.page-bar button { align-items: center; display: flex; gap: 8px; }
+.page-bar .menu-button { background: none; border-color: transparent; justify-content: center; min-height: 28px; padding: 0; width: 28px; }
+.page-bar .menu-button span, .page-bar .quick-button { display: none; }
+.panels-hidden .panels { display: none; }
+.panels-hidden.shell { grid-template-columns: minmax(0, 1fr); }
+
+.install { height: 100%; margin: 0 auto; max-width: 560px; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 24px 24px; }
+.install img { border-radius: 14px; width: 64px; }
+.install h1 { color: var(--accent); font-size: 1.4em; line-height: 1.3; }
+.install li { margin: 12px 0; }
 
 /* Controls */
 
@@ -202,29 +214,51 @@ kbd { color: var(--muted); font: inherit; font-size: 0.85em; margin-left: auto; 
 .trash li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .sync a { color: var(--accent); }
-.sync h3 { font-size: 1em; margin: 20px 0 0; }
-.sync .error { margin: 12px 0 0; }
+.sync h3, .backups h3 { font-size: 1em; margin: 20px 0 0; }
+.sync .error, .backups .error { margin: 12px 0 0; }
+.backups .path { color: var(--accent); overflow-wrap: anywhere; }
 .sync label { display: grid; gap: 6px; margin-bottom: 12px; }
 .sync-code { display: flex; gap: 6px; }
 .sync-code input { flex: 1; min-width: 0; }
 .sync-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; margin-top: 24px; }
 
-@media (max-width: 700px) {
-  .shell { grid-template-columns: minmax(0, 1fr); position: relative; }
-  .menu-button { align-self: flex-start; display: block; margin: 12px 12px 0; }
+.scan-code { background: #fff; border-radius: 10px; display: block; margin-bottom: 12px; max-width: 240px; width: 100%; }
+
+/* Touch screens. 44px is Apple's minimum comfortable target. */
+@media (pointer: coarse) {
+  button, .button, .row, .row button, .tool, .page-bar .menu-button { min-height: 44px; }
+  .tool, .page-bar .menu-button { width: 44px; }
+  .row .row-menu { opacity: 1; padding: 0 14px; }
+  kbd { display: none; }
+}
+
+/* The notebooks cover the page. web/media.ts repeats this condition. */
+@media (max-width: 700px), (max-width: 1000px) and (pointer: coarse) {
+  .shell, .panels-hidden.shell { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .page-bar { display: flex; gap: 8px; justify-content: space-between; order: -2; padding: 10px 10px 0; position: static; }
+  .page-bar .menu-button { background: var(--surface); border-color: var(--border); min-height: 44px; padding: 0 14px; width: auto; }
+  .page-bar .menu-button span { display: inline; }
+  .page-bar .quick-button { display: flex; }
   .panels { display: none; }
   .drawer-open .panels {
     display: flex;
-    flex-direction: column;
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     /* Starts below the button, which has to stay reachable to close the panels. */
-    inset: calc(max(10px, env(safe-area-inset-top)) + 68px) max(10px, env(safe-area-inset-right))
+    inset: calc(max(10px, env(safe-area-inset-top)) + 64px) max(10px, env(safe-area-inset-right))
       max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
   .panels > * { flex: 1; width: auto; }
+}
+
+@media (max-width: 700px) {
+  .drawer-open .panels { flex-direction: column; }
+  /* Leaves the room to the notebooks. */
+  .panels > .sidebar { flex: 1.6; }
+  .sidebar footer { display: flex; flex-wrap: wrap; margin-top: 4px; padding-top: 4px; }
+  .sidebar .footer-button { padding: 0 10px 0 6px; width: auto; }
+  .sidebar .version { display: none; }
   .page .page-title { padding: 14px 18px 6px; }
-  /* 44px is Apple's minimum comfortable touch target. */
   button, .button, .row, .row button, .tool { min-height: 44px; }
   .tool { width: 44px; }
   .row .row-menu { opacity: 1; padding: 0 14px; }

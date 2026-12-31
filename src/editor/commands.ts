@@ -1,5 +1,6 @@
 /** @file What the `/` menu offers. */
 import type { Editor } from "@tiptap/core";
+import { insertDrawing } from "../drawing/extension";
 
 /** Commands that first ask the user for something. */
 export interface EditorPrompts {
@@ -49,6 +50,7 @@ export const slashCommands: SlashCommand[] = [
     run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   },
   { title: "Image", hint: "File", keywords: "picture photo", run: (_, prompts) => prompts.image() },
+  { title: "Drawing", hint: "Pen", keywords: "sketch handwriting pencil ink", run: insertDrawing },
   { title: "Quote", hint: ">", keywords: "blockquote", run: (e) => e.chain().focus().toggleBlockquote().run() },
   { title: "Code block", hint: "```", keywords: "program", run: (e) => e.chain().focus().toggleCodeBlock().run() },
   { title: "Divider", hint: "---", keywords: "line hr rule", run: (e) => e.chain().focus().setHorizontalRule().run() },

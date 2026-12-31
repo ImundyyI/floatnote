@@ -8,6 +8,8 @@ import { textOfPage } from "../editor/page-text";
 import { PersistedDoc } from "./persisted-doc";
 import { PAGE_PREFIX, type Storage } from "./storage";
 
+/** Id of the notebook and of the section for quick notes. */
+const QUICK_ID = "quick-notes";
 /** A record in the library document. Each field merges on its own. */
 type RecordMap = Y.Map<unknown>;
 
@@ -148,10 +150,10 @@ export class Notes {
    * Adds a record.
    * @param kind - Its kind.
    * @param fields - Its fields.
-   * @returns Its new id.
+   * @param id - Its id, when it needs a certain one.
+   * @returns Its id.
    */
-  private add(kind: Kind, fields: Record<string, unknown>): string {
-    const id = crypto.randomUUID();
+  private add(kind: Kind, fields: Record<string, unknown>, id: string = crypto.randomUUID()): string {
     this.records(kind).set(id, new Y.Map(Object.entries({ deletedAt: null, ...fields })));
     return id;
   }
@@ -238,6 +240,35 @@ export class Notes {
     return this.transact(() => {
       const order = this.placeBefore("page", pagesOf(this.snapshot.library, sectionId), null);
       return this.add("page", { title: "", order, level: 0, sectionId });
+    });
+  }
+
+  /**
+   * Finds an empty page to write something down quickly, in a notebook of its own.
+   * @returns The page's id.
+   */
+  quickNote(): string {
+    return this.transact(() => {
+      const { notebooks, sections } = this.snapshot.raw;
+      const section = sections.find((s) => s.id === QUICK_ID);
+      if (!section) {
+        // The ids are the same on every device, so that two devices never make two of these notebooks.
+        if (!notebooks.some((n) => n.id === QUICK_ID)) {
+          const siblings = this.snapshot.library.notebooks.filter((n) => Number.isFinite(n.order));
+          this.add("notebook", { title: "Quick notes", order: this.placeBefore("notebook", siblings, null) }, QUICK_ID);
+        }
+        this.add("section", { title: "Notes", order: 0, notebookId: QUICK_ID, parentId: null }, QUICK_ID);
+        this.set("notebook", QUICK_ID, { deletedAt: null });
+      } else if (!this.snapshot.library.sections.some((s) => s.id === QUICK_ID)) {
+        // It is in the trash. It comes back empty, and the pages the user threw away stay there.
+        this.snapshot.raw.pages.filter((p) => p.sectionId === QUICK_ID && p.deletedAt === null).forEach((p) => this.trash("page", p.id));
+        this.restore("section", QUICK_ID);
+      }
+      const unused = this.snapshot.library.pages.find((p) => p.sectionId === QUICK_ID && !p.title && this.texts.get(p.id) === "");
+      if (unused) return unused.id;
+      const id = this.createPage(QUICK_ID);
+      this.setPageText(id, "");
+      return id;
     });
   }
 
@@ -368,6 +399,18 @@ export class Notes {
   }
 
   /**
+   * Reads a page's contents without opening it.
+   * @param pageId - The page.
+   * @returns A copy of its document. Changes to it are not saved.
+   */
+  async readPage(pageId: string): Promise<Y.Doc> {
+    const doc = new Y.Doc();
+    const { updates } = await this.storage.loadUpdates(pageDocName(pageId));
+    doc.transact(() => updates.forEach((update) => Y.applyUpdate(doc, update)));
+    return doc;
+  }
+
+  /**
    * Plain text of every page, for search.
    * @returns The texts by page id.
    */
@@ -384,6 +427,8 @@ export class Notes {
     if (this.texts.get(pageId) === text) return;
     this.texts.set(pageId, text);
     this.storage.putText(pageId, text).catch(this.reportSaveError);
+    // Untitled pages are listed by their text.
+    this.publish({ ...this.snapshot });
   }
 
   /**
@@ -394,8 +439,7 @@ export class Notes {
     const stored = await this.storage.textKeys();
     for (const { id } of this.snapshot.raw.pages) {
       if (stored.has(id)) continue;
-      const doc = new Y.Doc();
-      for (const update of (await this.storage.loadUpdates(pageDocName(id))).updates) Y.applyUpdate(doc, update);
+      const doc = await this.readPage(id);
       const text = textOfPage(doc);
       doc.destroy();
       this.texts.set(id, text);

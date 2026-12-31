@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import { App } from "./App";
 import { importNotebook, type ImportedNotebook } from "./import/onenote";
@@ -20,7 +20,7 @@ beforeEach(async () => {
   assets = new Assets(storage);
 });
 
-const show = () => render(<App notes={notes} assets={assets} sync={new Sync(storage, { fetchImages: false })} />);
+const show = () => render(<App notes={notes} assets={assets} sync={new Sync(storage, { fetchImages: false })} backups={null} />);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 /** Chooses an entry from an item's menu. */
 const choose = (item: string, entry: string) => {
@@ -121,8 +121,20 @@ it("finds an imported page by its text and opens it", async () => {
 it("opens and closes the notebook panels from the button", () => {
   const { container } = show();
   const shell = container.querySelector(".shell");
-  fireEvent.click(button("Notebooks"));
-  expect(shell).toHaveClass("drawer-open");
-  fireEvent.click(button("Close"));
-  expect(shell).not.toHaveClass("drawer-open");
+  fireEvent.click(button("Hide notebooks"));
+  expect(shell).toHaveClass("panels-hidden");
+  fireEvent.click(button("Show notebooks"));
+  expect(shell).not.toHaveClass("panels-hidden");
+
+  // A narrow screen, where they start closed and cover the page.
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
+  cleanup();
+  const narrow = show().container.querySelector(".shell");
+  fireEvent.click(button("Show notebooks"));
+  expect(narrow).toHaveClass("drawer-open");
+  // Opening a quick note goes straight to the page.
+  fireEvent.click(button("Quick note"));
+  expect(narrow).not.toHaveClass("drawer-open");
+  expect(notes.getSnapshot().library.notebooks[0]!.title).toBe("Quick notes");
+  Reflect.deleteProperty(window, "matchMedia");
 });
