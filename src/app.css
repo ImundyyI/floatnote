@@ -202,8 +202,9 @@ kbd { color: var(--muted); font: inherit; font-size: 0.85em; margin-left: auto; 
 .trash li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .sync a { color: var(--accent); }
-.sync h3 { font-size: 1em; margin: 20px 0 0; }
-.sync .error { margin: 12px 0 0; }
+.sync h3, .backups h3 { font-size: 1em; margin: 20px 0 0; }
+.sync .error, .backups .error { margin: 12px 0 0; }
+.backups .path { color: var(--accent); overflow-wrap: anywhere; }
 .sync label { display: grid; gap: 6px; margin-bottom: 12px; }
 .sync-code { display: flex; gap: 6px; }
 .sync-code input { flex: 1; min-width: 0; }

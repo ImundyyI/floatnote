@@ -368,6 +368,18 @@ export class Notes {
   }
 
   /**
+   * Reads a page's contents without opening it.
+   * @param pageId - The page.
+   * @returns A copy of its document. Changes to it are not saved.
+   */
+  async readPage(pageId: string): Promise<Y.Doc> {
+    const doc = new Y.Doc();
+    const { updates } = await this.storage.loadUpdates(pageDocName(pageId));
+    doc.transact(() => updates.forEach((update) => Y.applyUpdate(doc, update)));
+    return doc;
+  }
+
+  /**
    * Plain text of every page, for search.
    * @returns The texts by page id.
    */
@@ -394,8 +406,7 @@ export class Notes {
     const stored = await this.storage.textKeys();
     for (const { id } of this.snapshot.raw.pages) {
       if (stored.has(id)) continue;
-      const doc = new Y.Doc();
-      for (const update of (await this.storage.loadUpdates(pageDocName(id))).updates) Y.applyUpdate(doc, update);
+      const doc = await this.readPage(id);
       const text = textOfPage(doc);
       doc.destroy();
       this.texts.set(id, text);

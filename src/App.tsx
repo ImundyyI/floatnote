@@ -11,6 +11,8 @@ import { ImportDialog } from "./import/ImportDialog";
 import { buildSectionTree, listTrash, pagesOf, RECOVERED_ID } from "./model/library";
 import type { Assets } from "./store/assets";
 import type { Notes } from "./store/notes";
+import { BackupDialog } from "./backup/BackupDialog";
+import type { Backups } from "./backup/backups";
 import type { Sync } from "./sync/sync";
 import { SyncDialog } from "./sync/SyncDialog";
 
@@ -38,20 +40,29 @@ function loadView(): View {
 }
 
 /**
+ * Stands in for the backups where there are none.
+ * @returns A function that does nothing.
+ */
+const neverChanges = () => () => {};
+
+/**
  * The app: notebooks, the pages of the open section, and the open page.
  * @param props - Component props.
  * @param props.notes - The user's notes.
  * @param props.assets - Where images are stored.
  * @param props.sync - The connection to the sync server.
+ * @param props.backups - The user's backups, or null where there are no folders to save to.
  * @returns The whole app.
  */
-export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; sync: Sync }) {
+export function App(props: { notes: Notes; assets: Assets; sync: Sync; backups: Backups | null }) {
+  const { notes, assets, sync, backups } = props;
   const { raw, library, saveError } = useSyncExternalStore(notes.subscribe, notes.getSnapshot);
   const syncState = useSyncExternalStore(sync.subscribe, sync.getSnapshot);
+  const backupState = useSyncExternalStore(backups?.subscribe ?? neverChanges, () => backups?.getSnapshot() ?? null);
   const [view, setView] = useState(loadView);
   const [renaming, setRenaming] = useState<Ref | null>(null);
   const [menu, setMenu] = useState<{ item: Ref; rect: { left: number; top: number; bottom: number } } | null>(null);
-  const [dialog, setDialog] = useState<"search" | "trash" | "import" | "sync" | null>(null);
+  const [dialog, setDialog] = useState<"search" | "trash" | "import" | "sync" | "backup" | null>(null);
   /** Whether the notebook panels are open on narrow screens, where they cover the page. */
   const [drawer, setDrawer] = useState(false);
 
@@ -215,6 +226,7 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           trashCount={trash.length}
           canImport={isTauri()}
           sync={syncState}
+          backup={backupState}
           actions={actions}
           onToggle={(id) =>
             setView((v) => ({
@@ -228,6 +240,7 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           onImport={() => setDialog("import")}
           onTrash={() => setDialog("trash")}
           onSync={() => setDialog("sync")}
+          onBackup={() => setDialog("backup")}
         />
         {section && (
           <PageList
@@ -295,6 +308,9 @@ export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; syn
           }}
           onClose={() => setDialog(null)}
         />
+      )}
+      {dialog === "backup" && backups && (
+        <BackupDialog backups={backups} onOpen={openNotebook} onClose={() => setDialog(null)} />
       )}
       {dialog === "sync" && <SyncDialog sync={sync} onClose={() => setDialog(null)} />}
       {dialog === "import" && (

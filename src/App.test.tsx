@@ -20,7 +20,7 @@ beforeEach(async () => {
   assets = new Assets(storage);
 });
 
-const show = () => render(<App notes={notes} assets={assets} sync={new Sync(storage, { fetchImages: false })} />);
+const show = () => render(<App notes={notes} assets={assets} sync={new Sync(storage, { fetchImages: false })} backups={null} />);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 /** Chooses an entry from an item's menu. */
 const choose = (item: string, entry: string) => {

@@ -4,6 +4,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { isTauri } from "@tauri-apps/api/core";
 import { App } from "./App";
+import { Backups } from "./backup/backups";
+import { desktopFolder } from "./backup/folder";
 import { Assets } from "./store/assets";
 import { Notes } from "./store/notes";
 import { Storage } from "./store/storage";
@@ -33,9 +35,11 @@ try {
   // The notes open without waiting for the server.
   void sync.start();
   void notes.indexTexts().catch(console.warn);
+  const backups = isTauri() ? new Backups(desktopFolder, notes, assets) : null;
+  void backups?.start();
   root.render(
     <StrictMode>
-      <App notes={notes} assets={assets} sync={sync} />
+      <App notes={notes} assets={assets} sync={sync} backups={backups} />
     </StrictMode>,
   );
 } catch (error) {

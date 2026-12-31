@@ -20,6 +20,7 @@ parser = { path = "vendor/onenote/parser" }
 percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 unicode-normalization = "0.1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
