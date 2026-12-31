@@ -39,7 +39,7 @@ interface Schema extends DBSchema {
   updates: { key: number; value: { doc: string; data: Uint8Array }; indexes: { doc: string } };
   assets: { key: string; value: Asset };
   texts: { key: string; value: string };
-  outbox: { key: number; value: Change };
+  outbox: { key: number; value: Change; indexes: { doc: string } };
   assetOutbox: { key: string; value: true };
   wanted: { key: string; value: true };
   meta: { key: "connection" | "cursor" | "key"; value: Connection | number | string };
@@ -78,7 +78,7 @@ export class Storage {
           created.createObjectStore("texts");
         }
         // Added with sync.
-        created.createObjectStore("outbox", { autoIncrement: true });
+        created.createObjectStore("outbox", { autoIncrement: true }).createIndex("doc", "doc");
         created.createObjectStore("assetOutbox");
         created.createObjectStore("wanted");
         created.createObjectStore("meta");
@@ -297,21 +297,27 @@ export class Storage {
     // All or nothing: after a crash the same exchange is simply repeated, which does no harm.
     const tx = this.db.transaction(["updates", "texts", "assets", "outbox", "wanted", "meta"], "readwrite");
     const updates = tx.objectStore("updates");
-    for (const key of sent) void tx.objectStore("outbox").delete(key);
-    for (const { doc, data } of changes) {
+    const outbox = tx.objectStore("outbox");
+    const kept: Change[] = [];
+    for (const change of changes) {
+      const { doc, data } = change;
       if (doc.startsWith(ASSET_PREFIX)) {
         const hash = doc.slice(ASSET_PREFIX.length);
         if (!(await tx.objectStore("assets").getKey(hash))) void tx.objectStore("wanted").put(true, hash);
         continue;
       }
+      // Deleted here, which the other device did not know yet. Its edit must not bring the contents back.
+      if ((await outbox.index("doc").getAll(doc)).some((waiting) => waiting.data.length === 0)) continue;
+      kept.push(change);
       if (data.length === 0) for (const key of await updates.index("doc").getAllKeys(doc)) void updates.delete(key);
       else void updates.add({ doc, data });
       // Out of date now. `Notes.indexTexts` makes a new one.
       if (doc.startsWith(PAGE_PREFIX)) void tx.objectStore("texts").delete(doc.slice(PAGE_PREFIX.length));
     }
+    for (const key of sent) void outbox.delete(key);
     void tx.objectStore("meta").put(cursor, "cursor");
     await tx.done;
-    for (const change of changes) this.remoteListeners.forEach((listener) => listener(change));
+    for (const change of kept) this.remoteListeners.forEach((listener) => listener(change));
   }
 
   /**

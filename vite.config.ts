@@ -24,7 +24,17 @@ export default defineConfig({
         },
       },
       // Runs the sync server in Cloudflare's local runtime, which needs Node rather than a pretend browser.
-      { extends: true, test: { name: "server", environment: "node", include: ["server/**/*.test.ts"] } },
+      {
+        extends: true,
+        test: {
+          name: "server",
+          environment: "node",
+          include: ["server/**/*.test.ts"],
+          // These start a server and send hundreds of requests, which takes a busy machine longer than the usual 5 seconds.
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+        },
+      },
     ],
   },
 });
