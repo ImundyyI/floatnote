@@ -66,7 +66,7 @@ beforeEach(async () => {
     dev: { server: { hostname: "127.0.0.1", port: 0 }, inspector: false, persist: false, watch: false, logLevel: "error" },
   });
   url = (await worker.url).origin;
-}, 30_000);
+});
 afterEach(async () => {
   devices.forEach((d) => d.sync.stop());
   devices = [];
@@ -186,6 +186,23 @@ describe("sync", () => {
     }
   });
 
+  it("deletes a page's contents also when an edit to it arrives at that moment", async () => {
+    const [a, b] = [await device(), await device()];
+    const { pageId } = a.notes.createNotebook();
+    await a.write(pageId, "secret");
+    await a.sync.connect(url);
+    await b.sync.connect(a.sync.code()!);
+    // Offline, so that the server gets the edit first and the deletion after it.
+    const online = globalThis.fetch;
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
+    await a.notes.purge("page", pageId);
+    vi.stubGlobal("fetch", online);
+    await b.write(pageId, "late edit");
+    await b.sync.syncNow();
+    for (const d of [a, b]) await d.sync.syncNow();
+    for (const d of [a, b]) expect((await d.storage.loadUpdates(`page:${pageId}`)).keys).toEqual([]);
+  });
+
   it("sends images, including ones larger than a database value", async () => {
     const [a, b, phone] = [await device(), await device(), await device(1e6, false)];
     const data = new Uint8Array(3_500_000).map((_, i) => i * 7);
@@ -221,7 +238,7 @@ describe("sync", () => {
     await b.sync.connect(a.sync.code()!);
     expect(b.library.pages).toHaveLength(8);
     for (const page of b.library.pages) expect(await b.read(page.id)).toBe(`|${page.title} ${text}|`);
-  }, 30_000);
+  });
 
   it("keeps edits while the server cannot be reached, and sends them later", async () => {
     const [a, b] = [await device(), await device()];
