@@ -28,6 +28,7 @@ Step 4 is not built yet. Update this list as they land.
 | `src-tauri/` | The desktop shell, in Rust with Tauri 2. Keep app logic out of it so the web app has it too |
 | `src-tauri/src/onenote/` | Reads OneNote files and renders each page as HTML for the editor |
 | `src-tauri/vendor/onenote/` | A OneNote parser from Joplin, under MPL-2.0. Its README lists our changes |
+| `src-tauri/icons/logo.png` | The original logo, 50 by 50 pixel art. The other icons, `public/icon.png` and `public/apple-touch-icon.png` are made from it. Scale it without smoothing |
 | `scripts/next-version.mjs` | Picks the release version |
 | `.github/workflows/` | `ci.yml` checks, `release.yml` builds and publishes, `server.yml` deploys the sync server |
 
