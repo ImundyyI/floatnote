@@ -11,10 +11,10 @@
   },
   "app": {
     "windows": [
-      { "title": "FloatNote", "width": 1200, "height": 800, "minWidth": 480, "minHeight": 400, "backgroundColor": "#1A1B26" }
+      { "title": "FloatNote", "width": 1200, "height": 800, "minWidth": 480, "dragDropEnabled": false, "minHeight": 400, "backgroundColor": "#1A1B26" }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {

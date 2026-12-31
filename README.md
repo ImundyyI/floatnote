@@ -4,8 +4,25 @@ A notebook app for Windows, Linux and iPhone. Notebooks hold sections and subsec
 written with Markdown and LaTeX. It is themed like [FloatBar](https://github.com/ImundyyI/floatbar).
 
 ## Status
-Early. This version is the themed, empty app. Next come the editor and notebooks with OneNote import, then sync, then
-the iPhone web app with drawing.
+Early. The desktop app is usable: notebooks, sections, subsections and pages, an editor with Markdown and LaTeX, search,
+and OneNote import. Notes stay on the device they were written on for now. Next come sync, then the iPhone web app with
+drawing.
+
+## Writing
+- Type `/` for everything a page can contain, or use the toolbar.
+- Markdown works as you type (`# `, `- `, `[ ] `, `**bold**`, `~~strike~~`, `==highlight==`) and when pasted.
+- `$x^2$` makes an equation in the text and `$$x^2$$` one on its own line. Click an equation to edit it.
+- Ctrl+K searches all notes, and Ctrl+N makes a new page. Right-click or drag anything in the lists to organise it.
+
+## Importing from OneNote
+In the desktop app, choose **Import from OneNote** and one of these files:
+
+- **From OneDrive:** right-click the notebook on onedrive.live.com and choose Download, which gives a `.zip`.
+- **From OneNote for Windows:** File, Export, Notebook, OneNote Package, which gives a `.onepkg`. Sections come out
+  sorted by name, because the order in these files cannot be read.
+
+Boxes placed side by side on a OneNote page end up below one another. Attached files are left out, and the import lists
+everything it had to skip.
 
 ## Install
 Get the latest version from [Releases](https://github.com/ImundyyI/floatnote/releases):
@@ -25,3 +42,6 @@ npm test
 ```
 
 [AGENTS.md](AGENTS.md) explains how the project is put together and how to contribute.
+
+The OneNote reader in `src-tauri/vendor/onenote` comes from [Joplin](https://github.com/laurent22/joplin) and is licensed
+under MPL-2.0.
