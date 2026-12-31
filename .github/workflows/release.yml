@@ -91,3 +91,9 @@ jobs:
           mapfile -t files < <(find files -type f)
           gh release create "v$VERSION" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "FloatNote $VERSION" --generate-notes
+
+  # Separate from the downloads, so that a problem at Cloudflare does not hold up a release.
+  server:
+    needs: publish
+    uses: ./.github/workflows/server.yml
+    secrets: inherit

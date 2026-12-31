@@ -1,10 +1,11 @@
 /** @file Turns what the desktop shell reads from a OneNote file into notes. */
-import { generateJSON, getSchema } from "@tiptap/core";
+import { generateJSON } from "@tiptap/core";
 import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap";
 import { invoke } from "@tauri-apps/api/core";
 import * as Y from "yjs";
 import { pageExtensions, plainText } from "../editor/extensions";
 import { CONTENT_FIELD } from "../editor/content-field";
+import { pageSchema } from "../editor/page-text";
 import type { Assets } from "../store/assets";
 import type { NewPage, NewSection, Notes } from "../store/notes";
 
@@ -39,7 +40,6 @@ export interface ImportResult {
 }
 
 const extensions = pageExtensions();
-const schema = getSchema(extensions);
 
 /**
  * Asks the desktop shell to read a OneNote file.
@@ -68,10 +68,10 @@ async function convertPage(page: ImportedPage, assets: Assets): Promise<NewPage>
   }
   const json = generateJSON(html.body.innerHTML, extensions);
   const doc = new Y.Doc();
-  prosemirrorJSONToYXmlFragment(schema, json, doc.getXmlFragment(CONTENT_FIELD));
+  prosemirrorJSONToYXmlFragment(pageSchema, json, doc.getXmlFragment(CONTENT_FIELD));
   const content = Y.encodeStateAsUpdate(doc);
   doc.destroy();
-  return { title: page.title, level: page.level, content, text: plainText(schema.nodeFromJSON(json)) };
+  return { title: page.title, level: page.level, content, text: plainText(pageSchema.nodeFromJSON(json)) };
 }
 
 /**

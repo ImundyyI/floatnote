@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { openDB } from "idb";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { buildSectionTree, listTrash, pagesOf, type SectionNode } from "../model/library";
@@ -31,6 +32,26 @@ const section = (notebookId: string, parentId: string | null, title: string) => 
 };
 
 describe("Notes", () => {
+  it("opens a database from before sync", async () => {
+    const doc = new Y.Doc();
+    doc.getMap("notebooks").set("n", new Y.Map([["title", "Old"]]));
+    const old = await openDB("before-sync", 1, {
+      upgrade(db) {
+        db.createObjectStore("updates", { autoIncrement: true }).createIndex("doc", "doc");
+        db.createObjectStore("assets");
+        db.createObjectStore("texts");
+      },
+    });
+    await old.add("updates", { doc: "library", data: Y.encodeStateAsUpdate(doc) });
+    old.close();
+    storage = await Storage.open("before-sync");
+    notes = await Notes.open(storage);
+    expect(library().notebooks.map((n) => n.title)).toEqual(["Old"]);
+    expect(await storage.connection()).toBeNull();
+    notes.createNotebook();
+    expect((await reopen()).getSnapshot().library.notebooks).toHaveLength(2);
+  });
+
   it("keeps notebooks, sections and pages after a restart", async () => {
     const { notebookId, sectionId, pageId } = notes.createNotebook();
     notes.rename("notebook", notebookId, "Uni");

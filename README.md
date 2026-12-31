@@ -5,8 +5,7 @@ written with Markdown and LaTeX. It is themed like [FloatBar](https://github.com
 
 ## Status
 Early. The desktop app is usable: notebooks, sections, subsections and pages, an editor with Markdown and LaTeX, search,
-and OneNote import. Notes stay on the device they were written on for now. Next come sync, then the iPhone web app with
-drawing.
+OneNote import, and sync between devices. Next comes the iPhone web app with drawing.
 
 ## Writing
 - Type `/` for everything a page can contain, or use the toolbar.
@@ -23,6 +22,31 @@ In the desktop app, choose **Import from OneNote** and one of these files:
 
 Boxes placed side by side on a OneNote page end up below one another. Attached files are left out, and the import lists
 everything it had to skip.
+
+## Sync
+Sync is optional. It runs on a small server in your own Cloudflare account, and their free plan is enough. Every device
+keeps a full copy of your notes, so you can write offline and the changes are merged later, also within one page.
+
+You only set this up once:
+
+1. Create a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up). Open **Workers & Pages** there. If it
+   asks for a subdomain, choose any name. Keep the page open, because it also shows your **Account ID**.
+2. Open [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) and create a token with the
+   **Edit Cloudflare Workers** permissions, for your account only. Copy it.
+3. In this repository on GitHub, open **Settings > Secrets and variables > Actions** and add two repository secrets:
+   `CLOUDFLARE_API_TOKEN` with the token and `CLOUDFLARE_ACCOUNT_ID` with the account ID.
+4. Under **Actions > Sync server**, press **Run workflow**. When it is done, its summary shows the server's address.
+5. In FloatNote, open **Sync is off** at the bottom left, paste the address and connect. Do this right away, because the
+   server belongs to the first device that connects.
+
+For every other device, press **Show sync code** on a connected one and paste the code into Sync on the new one. Treat
+the code like a password. Later releases update the server by themselves.
+
+Notes are encrypted on the way and stored in your Cloudflare account, which means Cloudflare could technically read them.
+Images over 30 MB stay on the device they were added on.
+
+If you lose every connected device, delete the `floatnote` Worker in Cloudflare and run the workflow again. This also
+deletes the notes on the server.
 
 ## Install
 Get the latest version from [Releases](https://github.com/ImundyyI/floatnote/releases):
