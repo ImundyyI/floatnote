@@ -1,52 +1,105 @@
+import { Book, FileInput, Plus, Search, Trash2 } from "lucide-react";
 import { buildSectionTree, type Library, type SectionNode } from "../model/library";
+import { Row, type RowActions } from "./Row";
 
-/**
- * Lists sections with their pages, and subsections indented below them.
- * @param props - Component props.
- * @param props.nodes - The sections to list.
- * @returns The nested list.
- */
-function SectionList({ nodes }: { nodes: SectionNode[] }) {
-  return (
-    <ul className="tree">
-      {nodes.map(({ section, children, pages }) => (
-        <li key={section.id}>
-          <span className="tree-section">{section.title}</span>
-          {pages.length > 0 && (
-            <ul className="tree">
-              {pages.map((page) => (
-                <li key={page.id} className="tree-page">{page.title}</li>
-              ))}
-            </ul>
-          )}
-          {children.length > 0 && <SectionList nodes={children} />}
-        </li>
-      ))}
-    </ul>
-  );
+/** What the sidebar can do. */
+export interface SidebarProps {
+  library: Library;
+  selectedSection: string | null;
+  /** Ids of notebooks and sections whose contents are hidden. */
+  collapsed: ReadonlySet<string>;
+  trashCount: number;
+  /** Whether this device can read OneNote files. */
+  canImport: boolean;
+  actions: RowActions;
+  onToggle: (id: string) => void;
+  onSelectSection: (id: string) => void;
+  onNewNotebook: () => void;
+  onSearch: () => void;
+  onImport: () => void;
+  onTrash: () => void;
 }
 
 /**
- * The notebook panel: every notebook with its sections and pages, and the app version.
+ * Lists sections, and subsections indented below them.
  * @param props - Component props.
- * @param props.library - The library to show.
- * @param props.open - Whether the panel is showing on narrow screens, where it covers the page.
+ * @param props.nodes - The sections to list.
+ * @param props.depth - How far to indent them.
+ * @param props.sidebar - The sidebar's props.
+ * @returns The rows.
+ */
+function Sections({ nodes, depth, sidebar }: { nodes: SectionNode[]; depth: number; sidebar: SidebarProps }) {
+  return nodes.map(({ section, children }) => {
+    const expanded = children.length > 0 ? !sidebar.collapsed.has(section.id) : undefined;
+    return (
+      <div key={section.id}>
+        <Row
+          item={{ kind: "section", id: section.id }}
+          title={section.title}
+          depth={depth}
+          selected={section.id === sidebar.selectedSection}
+          expanded={expanded}
+          actions={sidebar.actions}
+          onToggle={() => sidebar.onToggle(section.id)}
+          onSelect={() => sidebar.onSelectSection(section.id)}
+        />
+        {expanded && <Sections nodes={children} depth={depth + 1} sidebar={sidebar} />}
+      </div>
+    );
+  });
+}
+
+/**
+ * The notebook panel: every notebook with its sections, and buttons for the whole app.
+ * @param props - Component props, see {@link SidebarProps}.
  * @returns The panel.
  */
-export function Sidebar({ library, open }: { library: Library; open: boolean }) {
+export function Sidebar(props: SidebarProps) {
+  const { library } = props;
   return (
-    <nav id="notebooks" className={open ? "panel sidebar open" : "panel sidebar"} aria-label="Notebooks">
-      <h2 className="label">Notebooks</h2>
-      <div className="sidebar-body">
+    <nav className="panel sidebar" aria-label="Notebooks">
+      <button className="search-button" onClick={props.onSearch}>
+        <Search size={14} /> Search <kbd>Ctrl K</kbd>
+      </button>
+      <header>
+        <h2 className="label">Notebooks</h2>
+        <button className="tool" title="New notebook" aria-label="New notebook" onClick={props.onNewNotebook}>
+          <Plus size={16} />
+        </button>
+      </header>
+      <div className="list">
         {library.notebooks.length === 0 && <p className="muted">No notebooks yet</p>}
-        {library.notebooks.map((notebook) => (
-          <section key={notebook.id}>
-            <h3 className="notebook">{notebook.title}</h3>
-            <SectionList nodes={buildSectionTree(library, notebook.id)} />
-          </section>
-        ))}
+        {library.notebooks.map((notebook) => {
+          const expanded = !props.collapsed.has(notebook.id);
+          return (
+            <div key={notebook.id}>
+              <Row
+                item={{ kind: "notebook", id: notebook.id }}
+                title={notebook.title}
+                depth={0}
+                selected={false}
+                expanded={expanded}
+                icon={<Book size={14} />}
+                actions={props.actions}
+                onToggle={() => props.onToggle(notebook.id)}
+                onSelect={() => props.onToggle(notebook.id)}
+              />
+              {expanded && <Sections nodes={buildSectionTree(library, notebook.id)} depth={1} sidebar={props} />}
+            </div>
+          );
+        })}
       </div>
-      <footer className="muted">FloatNote {__APP_VERSION__}</footer>
+      <footer>
+        {props.canImport && (
+          <button className="footer-button" onClick={props.onImport}>
+            <FileInput size={14} /> Import from OneNote
+          </button>
+        )}
+        <button className="footer-button" onClick={props.onTrash}>
+          <Trash2 size={14} /> Trash{props.trashCount > 0 && ` (${props.trashCount})`}
+        </button>
+        <span className="muted version">FloatNote {__APP_VERSION__}</span>
+      </footer>
     </nav>
   );
 }
