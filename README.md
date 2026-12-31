@@ -5,7 +5,7 @@ written with Markdown and LaTeX. It is themed like [FloatBar](https://github.com
 
 ## Status
 Early. The desktop app is usable: notebooks, sections, subsections and pages, an editor with Markdown and LaTeX, search,
-OneNote import, and sync between devices. Next comes the iPhone web app with drawing.
+OneNote import, sync between devices, and daily backups. Next comes the iPhone web app with drawing.
 
 ## Writing
 - Type `/` for everything a page can contain, or use the toolbar.
@@ -47,6 +47,14 @@ Images over 30 MB stay on the device they were added on.
 
 If you lose every connected device, delete the `floatnote` Worker in Cloudflare and run the workflow again. This also
 deletes the notes on the server.
+
+## Backups
+In the desktop app, open **Backups are off** at the bottom left and choose a folder, ideally on another drive. FloatNote
+then saves all your notes there every day that it is open. It keeps every backup for 30 days, and one per month after that.
+
+Restoring adds a copy of a notebook next to your current ones, so nothing is overwritten. This also brings back notes
+that were deleted on every device. Each backup is a `.zip` that holds your pages as Markdown too, so you can read them
+without FloatNote. Notes in the trash are not backed up. Pictures are stored once in `images`, so keep that folder.
 
 ## Install
 Get the latest version from [Releases](https://github.com/ImundyyI/floatnote/releases):

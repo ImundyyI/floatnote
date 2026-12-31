@@ -3,6 +3,7 @@
 // Stops a console window from opening next to the app on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backup;
 mod onenote;
 
 use onenote::ImportedNotebook;
@@ -39,7 +40,17 @@ fn main() {
         .build();
     tauri::Builder::default()
         .plugin(opener)
-        .invoke_handler(tauri::generate_handler![import_onenote])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            import_onenote,
+            backup::backup_folder,
+            backup::backup_choose,
+            backup::backup_forget,
+            backup::backup_list,
+            backup::backup_write,
+            backup::backup_read,
+            backup::backup_delete
+        ])
         .run(tauri::generate_context!())
         .expect("FloatNote could not start");
 }
