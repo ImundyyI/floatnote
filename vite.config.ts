@@ -13,8 +13,18 @@ export default defineConfig({
   // WebKitGTK on Linux and Safari on iPhone set the lower bound.
   build: { target: ["es2022", "safari16.4"] },
   test: {
-    environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
-    setupFiles: ["src/test-setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "app",
+          environment: "jsdom",
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+          setupFiles: ["src/test-setup.ts"],
+        },
+      },
+      // Runs the sync server in Cloudflare's local runtime, which needs Node rather than a pretend browser.
+      { extends: true, test: { name: "server", environment: "node", include: ["server/**/*.test.ts"] } },
+    ],
   },
 });

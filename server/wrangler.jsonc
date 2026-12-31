@@ -1,0 +1,10 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "floatnote",
+  "main": "index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  // The free plan only has the SQLite kind.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }]
+}

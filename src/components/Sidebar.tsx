@@ -1,5 +1,7 @@
-import { Book, FileInput, Plus, Search, Trash2 } from "lucide-react";
+import { Book, Cloud, CloudAlert, CloudOff, FileInput, Plus, Search, Trash2 } from "lucide-react";
 import { buildSectionTree, type Library, type SectionNode } from "../model/library";
+import { syncLabel } from "../sync/SyncDialog";
+import type { SyncState } from "../sync/sync";
 import { Row, type RowActions } from "./Row";
 
 /** What the sidebar can do. */
@@ -11,6 +13,7 @@ export interface SidebarProps {
   trashCount: number;
   /** Whether this device can read OneNote files. */
   canImport: boolean;
+  sync: SyncState;
   actions: RowActions;
   onToggle: (id: string) => void;
   onSelectSection: (id: string) => void;
@@ -18,6 +21,7 @@ export interface SidebarProps {
   onSearch: () => void;
   onImport: () => void;
   onTrash: () => void;
+  onSync: () => void;
 }
 
 /**
@@ -55,7 +59,8 @@ function Sections({ nodes, depth, sidebar }: { nodes: SectionNode[]; depth: numb
  * @returns The panel.
  */
 export function Sidebar(props: SidebarProps) {
-  const { library } = props;
+  const { library, sync } = props;
+  const SyncIcon = { failed: CloudAlert, refused: CloudAlert, offline: CloudOff, off: CloudOff }[sync.status as string] ?? Cloud;
   return (
     <nav className="panel sidebar" aria-label="Notebooks">
       <button className="search-button" onClick={props.onSearch}>
@@ -90,6 +95,9 @@ export function Sidebar(props: SidebarProps) {
         })}
       </div>
       <footer>
+        <button className="footer-button" onClick={props.onSync}>
+          <SyncIcon size={14} /> {syncLabel(sync)}
+        </button>
         {props.canImport && (
           <button className="footer-button" onClick={props.onImport}>
             <FileInput size={14} /> Import from OneNote

@@ -1,5 +1,6 @@
 /** @file Keeps a Yjs document saved on the device while it is open. */
 import * as Y from "yjs";
+import type { Change } from "../sync/protocol";
 import type { Storage } from "./storage";
 
 /** Marks changes that came from the database, so that they are not saved a second time. */
@@ -22,7 +23,10 @@ export class PersistedDoc {
     private readonly storage: Storage,
     private readonly name: string,
     private readonly onError: (error: unknown) => void,
-  ) {}
+  ) {
+    // Listens before loading, so that nothing from another device falls in between.
+    storage.remoteListeners.add(this.receive);
+  }
 
   /**
    * Opens a document and loads what is stored of it.
@@ -33,7 +37,10 @@ export class PersistedDoc {
    */
   static async open(storage: Storage, name: string, onError: (error: unknown) => void): Promise<PersistedDoc> {
     const opened = new PersistedDoc(storage, name, onError);
-    const { keys, updates } = await storage.loadUpdates(name);
+    const { keys, updates } = await storage.loadUpdates(name).catch((error: unknown) => {
+      opened.close();
+      throw error;
+    });
     opened.doc.transact(() => updates.forEach((u) => Y.applyUpdate(opened.doc, u)), FROM_STORAGE);
     if (keys.length > COMPACT_ABOVE) {
       // Only an optimisation, so a failure is not worth telling the user about.
@@ -55,6 +62,14 @@ export class PersistedDoc {
   };
 
   /**
+   * Shows a change from another device, which is already stored.
+   * @param change - The change.
+   */
+  private readonly receive = (change: Change): void => {
+    if (change.doc === this.name && change.data.length) Y.applyUpdate(this.doc, change.data, FROM_STORAGE);
+  };
+
+  /**
    * Waits until every change so far has been written.
    * @returns A promise that settles when that is done.
    */
@@ -64,6 +79,7 @@ export class PersistedDoc {
 
   /** Closes the document. Changes already made are still written. */
   close(): void {
+    this.storage.remoteListeners.delete(this.receive);
     this.doc.off("update", this.save);
     this.doc.destroy();
   }

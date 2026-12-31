@@ -4,8 +4,9 @@ import {
   bySiblingOrder, emptyLibrary, pagesOf, sectionPath, visibleLibrary,
   type Kind, type Library, type Notebook, type Page, type Section,
 } from "../model/library";
+import { textOfPage } from "../editor/page-text";
 import { PersistedDoc } from "./persisted-doc";
-import type { Storage } from "./storage";
+import { PAGE_PREFIX, type Storage } from "./storage";
 
 /** A record in the library document. Each field merges on its own. */
 type RecordMap = Y.Map<unknown>;
@@ -386,6 +387,23 @@ export class Notes {
   }
 
   /**
+   * Rebuilds the search text of pages that changed on another device.
+   * @returns A promise that settles when every page has its text.
+   */
+  async indexTexts(): Promise<void> {
+    const stored = await this.storage.textKeys();
+    for (const { id } of this.snapshot.raw.pages) {
+      if (stored.has(id)) continue;
+      const doc = new Y.Doc();
+      for (const update of (await this.storage.loadUpdates(pageDocName(id))).updates) Y.applyUpdate(doc, update);
+      const text = textOfPage(doc);
+      doc.destroy();
+      this.texts.set(id, text);
+      await this.storage.putText(id, text);
+    }
+  }
+
+  /**
    * Adds a whole notebook. Contents are stored first, so a failure adds nothing to the library.
    * @param title - The notebook's title.
    * @param sections - Its sections.
@@ -451,5 +469,5 @@ export class Notes {
  * @returns The document's name.
  */
 function pageDocName(pageId: string): string {
-  return `page:${pageId}`;
+  return PAGE_PREFIX + pageId;
 }

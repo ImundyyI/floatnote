@@ -8,10 +8,10 @@ It should stay lightweight, cost nothing to run, and look like [FloatBar](https:
 ## Plan
 1. **Foundation (done):** themed empty app, tests, CI, releases.
 2. **Desktop app (done):** notebooks, editor, search, OneNote import.
-3. **Sync:** notes are saved on the device first, then merged through the owner's free Cloudflare account.
+3. **Sync (done):** notes are saved on the device first, then merged through the owner's free Cloudflare account.
 4. **iPhone:** quick capture first, notebooks one tap away, and drawing blocks that also show on desktop.
 
-Steps 3 and 4 are not built yet. Update this list as they land.
+Step 4 is not built yet. Update this list as they land.
 
 ## Layout
 | Path | Contents |
@@ -19,6 +19,8 @@ Steps 3 and 4 are not built yet. Update this list as they land.
 | `src/model/` | Data types and logic, with no React or browser code |
 | `src/store/` | Saving. `notes.ts` is everything the interface can do with notes, `storage.ts` the IndexedDB database |
 | `src/editor/` | The page editor, on TipTap. `extensions.ts` defines what a page can contain |
+| `src/sync/` | The app's side of sync. `protocol.ts` is shared with the server |
+| `server/` | The sync server, a Cloudflare Worker, with tests that sync several devices through it |
 | `src/import/` | Turns what the desktop shell reads from a OneNote file into notes |
 | `src/components/`, `src/App.tsx` | The interface, in React |
 | `src/theme.css` | FloatBar's colours, font and radius as CSS variables |
@@ -27,13 +29,14 @@ Steps 3 and 4 are not built yet. Update this list as they land.
 | `src-tauri/src/onenote/` | Reads OneNote files and renders each page as HTML for the editor |
 | `src-tauri/vendor/onenote/` | A OneNote parser from Joplin, under MPL-2.0. Its README lists our changes |
 | `scripts/next-version.mjs` | Picks the release version |
-| `.github/workflows/` | `ci.yml` checks, `release.yml` builds and publishes |
+| `.github/workflows/` | `ci.yml` checks, `release.yml` builds and publishes, `server.yml` deploys the sync server |
 
 ## Commands
 ```sh
 npm run lint && npm run typecheck && npm test && npm run build
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test   # needs ../dist to exist
 npm run tauri dev
+npm run server   # the sync server on this machine, at http://localhost:8787
 ```
 
 ## How notes are stored
@@ -45,6 +48,21 @@ npm run tauri dev
 - Deleting sets `deletedAt`, which is the trash. Only emptying the trash removes anything.
 - Changing the names of documents, record fields or editor nodes makes existing notes unreadable. Add new ones instead,
   with a default for notes that do not have them.
+
+## How sync works
+- The server keeps a log. Each entry is a Yjs update of one document, and an empty entry means the document was deleted
+  for good. A device sends its new changes with the last log position it has, and gets back everything after it.
+- Edits go into `updates` and `outbox` in one transaction, and leave `outbox` once the server has them. Repeating an
+  exchange is harmless, so any failure is handled by trying again.
+- The server merges a document's entries when there are 64, at the position of the last one.
+- A WebSocket only says that something changed. It sleeps while idle, so open apps cost nothing.
+- Images travel separately. An `asset:<hash>` entry announces each one. Desktops fetch them all, phones when shown.
+- The first device's key becomes the server's only key. The server stores its hash. A sync code is `<address>/#<key>`.
+- The free plan allows 100,000 requests and 100,000 written rows a day. Keep that in mind when changing how often the app
+  sends. Never add anything that needs a paid plan.
+- The apps' security policy only allows `https:`, so the desktop app cannot use a server on this machine. Use the browser
+  with `npm run dev`.
+- When messages change shape, raise `VERSION` in `protocol.ts`. Server tables may already hold notes, so only extend them.
 
 ## Design rules
 - Records are flat and refer to their parent by id. Sync will merge offline edits, so any reader must cope with a

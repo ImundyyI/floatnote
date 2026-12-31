@@ -2,10 +2,10 @@ import jsdoc from "eslint-plugin-jsdoc";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri"] },
+  { ignores: ["dist", "src-tauri", "**/.wrangler"] },
   tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
+    files: ["src/**/*.{ts,tsx}", "server/**/*.ts", "scripts/**/*.mjs"],
     ignores: ["**/*.test.*"],
     plugins: { jsdoc },
     rules: {
