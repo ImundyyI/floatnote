@@ -19,7 +19,7 @@ export function Dialog(props: { title: string; onClose?: () => void; className?:
     if (!element || element.open) return;
     element.showModal();
     // The browser would focus the close button, which comes first.
-    element.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+    element.querySelector<HTMLInputElement>("input:not([type=file], [readonly])")?.focus();
   }, []);
   return (
     <dialog

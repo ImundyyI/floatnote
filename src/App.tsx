@@ -11,6 +11,8 @@ import { ImportDialog } from "./import/ImportDialog";
 import { buildSectionTree, listTrash, pagesOf, RECOVERED_ID } from "./model/library";
 import type { Assets } from "./store/assets";
 import type { Notes } from "./store/notes";
+import type { Sync } from "./sync/sync";
+import { SyncDialog } from "./sync/SyncDialog";
 
 /** What is open, remembered between launches. */
 interface View {
@@ -40,14 +42,16 @@ function loadView(): View {
  * @param props - Component props.
  * @param props.notes - The user's notes.
  * @param props.assets - Where images are stored.
+ * @param props.sync - The connection to the sync server.
  * @returns The whole app.
  */
-export function App({ notes, assets }: { notes: Notes; assets: Assets }) {
+export function App({ notes, assets, sync }: { notes: Notes; assets: Assets; sync: Sync }) {
   const { raw, library, saveError } = useSyncExternalStore(notes.subscribe, notes.getSnapshot);
+  const syncState = useSyncExternalStore(sync.subscribe, sync.getSnapshot);
   const [view, setView] = useState(loadView);
   const [renaming, setRenaming] = useState<Ref | null>(null);
   const [menu, setMenu] = useState<{ item: Ref; rect: { left: number; top: number; bottom: number } } | null>(null);
-  const [dialog, setDialog] = useState<"search" | "trash" | "import" | null>(null);
+  const [dialog, setDialog] = useState<"search" | "trash" | "import" | "sync" | null>(null);
   /** Whether the notebook panels are open on narrow screens, where they cover the page. */
   const [drawer, setDrawer] = useState(false);
 
@@ -210,6 +214,7 @@ export function App({ notes, assets }: { notes: Notes; assets: Assets }) {
           collapsed={collapsed}
           trashCount={trash.length}
           canImport={isTauri()}
+          sync={syncState}
           actions={actions}
           onToggle={(id) =>
             setView((v) => ({
@@ -222,6 +227,7 @@ export function App({ notes, assets }: { notes: Notes; assets: Assets }) {
           onSearch={() => setDialog("search")}
           onImport={() => setDialog("import")}
           onTrash={() => setDialog("trash")}
+          onSync={() => setDialog("sync")}
         />
         {section && (
           <PageList
@@ -290,6 +296,7 @@ export function App({ notes, assets }: { notes: Notes; assets: Assets }) {
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog === "sync" && <SyncDialog sync={sync} onClose={() => setDialog(null)} />}
       {dialog === "import" && (
         <ImportDialog notes={notes} assets={assets} onOpen={openNotebook} onClose={() => setDialog(null)} />
       )}

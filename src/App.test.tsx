@@ -6,19 +6,21 @@ import { importNotebook, type ImportedNotebook } from "./import/onenote";
 import { Assets } from "./store/assets";
 import { Notes } from "./store/notes";
 import { Storage } from "./store/storage";
+import { Sync } from "./sync/sync";
 
 let count = 0;
 let notes: Notes;
 let assets: Assets;
+let storage: Storage;
 
 beforeEach(async () => {
   localStorage.clear();
-  const storage = await Storage.open(`app-${count++}`);
+  storage = await Storage.open(`app-${count++}`);
   notes = await Notes.open(storage);
   assets = new Assets(storage);
 });
 
-const show = () => render(<App notes={notes} assets={assets} />);
+const show = () => render(<App notes={notes} assets={assets} sync={new Sync(storage, { fetchImages: false })} />);
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 /** Chooses an entry from an item's menu. */
 const choose = (item: string, entry: string) => {
