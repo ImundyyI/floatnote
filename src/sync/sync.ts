@@ -152,7 +152,7 @@ export class Sync {
             : "This server already belongs to other devices. Paste the sync code from one of them instead.",
         );
       }
-      throw error instanceof ServerError ? error : new Error("There is no answer from that address.");
+      throw error instanceof ServerError ? error : new Error("There is no answer from that address.", { cause: error });
     }
     // Any other website would answer too, but not like this.
     if (answer.status !== 204) throw new Error("That address is not a FloatNote sync server.");

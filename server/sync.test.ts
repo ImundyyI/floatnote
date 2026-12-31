@@ -62,9 +62,10 @@ beforeAll(() => {
 beforeEach(async () => {
   worker = await unstable_startWorker({
     config: "server/wrangler.jsonc",
-    dev: { server: { port: 0 }, inspector: false, persist: false, watch: false, logLevel: "error" },
+    // Not "localhost", which is an IPv6 address on some machines and an IPv4 one on others.
+    dev: { server: { hostname: "127.0.0.1", port: 0 }, inspector: false, persist: false, watch: false, logLevel: "error" },
   });
-  url = (await worker.url).origin.replace("localhost", "127.0.0.1");
+  url = (await worker.url).origin;
 }, 30_000);
 afterEach(async () => {
   devices.forEach((d) => d.sync.stop());
