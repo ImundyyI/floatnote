@@ -1,4 +1,4 @@
-import { Archive, ArchiveX, Book, Cloud, CloudAlert, CloudOff, FileInput, Plus, Search, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, Book, Cloud, CloudAlert, CloudOff, FileInput, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { buildSectionTree, type Library, type SectionNode } from "../model/library";
 import { backupLabel } from "../backup/BackupDialog";
 import type { BackupState } from "../backup/backups";
@@ -27,6 +27,8 @@ export interface SidebarProps {
   onTrash: () => void;
   onSync: () => void;
   onBackup: () => void;
+  /** Restarts with a new version, when one is ready. */
+  onUpdate: (() => void) | null;
 }
 
 /**
@@ -117,6 +119,11 @@ export function Sidebar(props: SidebarProps) {
         <button className="footer-button" onClick={props.onTrash}>
           <Trash2 size={14} /> Trash{props.trashCount > 0 && ` (${props.trashCount})`}
         </button>
+        {props.onUpdate && (
+          <button className="footer-button" onClick={props.onUpdate}>
+            <RefreshCw size={14} /> Restart to update
+          </button>
+        )}
         <span className="muted version">FloatNote {__APP_VERSION__}</span>
       </footer>
     </nav>

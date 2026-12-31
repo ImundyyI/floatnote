@@ -6,6 +6,8 @@
  * - `POST /sync` stores a device's changes and returns those it was missing.
  * - `GET /live` is a WebSocket that says "changed" when another device has sent something.
  * - `PUT` and `GET /assets/<hash>` store and return an image.
+ *
+ * Cloudflare answers requests for the web version itself, see `assets` in `wrangler.jsonc`.
  */
 import { DurableObject } from "cloudflare:workers";
 import * as Y from "yjs";
@@ -25,7 +27,7 @@ const MERGE_AT = 64;
 /** The largest image accepted. */
 const MAX_ASSET = 30 * 1024 * 1024;
 
-/** The apps are not served from this address, so browsers ask for permission. The key is what protects the notes. */
+/** The desktop app is not served from this address, so it asks for permission. The key is what protects the notes. */
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",

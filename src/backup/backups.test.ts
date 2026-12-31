@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { generateJSON } from "@tiptap/core";
 import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap";
+import { encodeStroke, strokesOf } from "../drawing/strokes";
 import { pageExtensions } from "../editor/extensions";
 import { pageSchema } from "../editor/page-text";
 import { buildSectionTree, pagesOf } from "../model/library";
@@ -93,6 +94,29 @@ it("restores a notebook that was deleted for good, with its structure, contents 
   expect((await notes.readPage(copy.id)).getXmlFragment("content").toString()).toContain('latex="x^2"');
   expect(notes.pageTexts().get(copy.id)).toContain("Some bold x^2");
   expect((await storage.getAsset(image.slice(6)))?.type).toBe("image/svg+xml");
+});
+
+it("saves drawings as pictures, and restores them to draw on", async () => {
+  const { notebookId, pageId } = notes.createNotebook();
+  const id = crypto.randomUUID();
+  await write(pageId, `<p>Look:</p><div data-drawing="${id}"></div>`);
+  const page = await notes.openPage(pageId);
+  strokesOf(page.doc, id).push([encodeStroke({ tool: "pen", color: "ink", size: 4, points: [[1, 2, 0.5], [30, 40, 1]] })]);
+  await page.flush();
+  page.close();
+  await backups.choose();
+  const [name] = backups.getSnapshot().backups;
+  const zip = files.get(`backup/${name}`)!;
+  const content = unzipSync(zip);
+  const text = strFromU8(content["01 New notebook/01 New section/01 Untitled.md"]!);
+  expect(text).toContain(`![Drawing](${id}.svg)`);
+  expect(strFromU8(content[`01 New notebook/01 New section/${id}.svg`]!)).toContain("<path d=\"M");
+
+  await notes.purge("notebook", notebookId);
+  await backups.restore(name!, zip, listNotebooks(zip)[0]!);
+  const restored = await notes.openPage(notes.getSnapshot().library.pages[0]!.id);
+  expect(strokesOf(restored.doc, id)).toHaveLength(1);
+  restored.close();
 });
 
 it("makes one backup a day by itself", async () => {

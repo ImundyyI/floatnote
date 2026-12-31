@@ -2,16 +2,16 @@
 
 ## What it is
 A note-taking app with OneNote's structure (notebooks, sections, subsections, pages) and a Notion-like editor with
-Markdown and LaTeX. It runs on Windows and Linux (Kubuntu) as a desktop app, and on iPhone as a Home Screen web app.
+Markdown and LaTeX. It runs on Windows and Linux (Kubuntu) as a desktop app, and on iPhone and iPad as a
+Home Screen web app.
 It should stay lightweight, cost nothing to run, and look like [FloatBar](https://github.com/ImundyyI/floatbar).
 
 ## Plan
 1. **Foundation (done):** themed empty app, tests, CI, releases.
 2. **Desktop app (done):** notebooks, editor, search, OneNote import.
 3. **Sync (done):** notes are saved on the device first, then merged through the owner's free Cloudflare account.
-4. **iPhone:** quick capture first, notebooks one tap away, and drawing blocks that also show on desktop.
-
-Step 4 is not built yet. Update this list as they land.
+4. **iPhone and iPad (done):** quick capture first, notebooks one tap away, and drawing blocks for Apple Pencil that
+   also work on desktop.
 
 ## Layout
 | Path | Contents |
@@ -20,6 +20,8 @@ Step 4 is not built yet. Update this list as they land.
 | `src/store/` | Saving. `notes.ts` is everything the interface can do with notes, `storage.ts` the IndexedDB database |
 | `src/editor/` | The page editor, on TipTap. `extensions.ts` defines what a page can contain |
 | `src/sync/` | The app's side of sync. `protocol.ts` is shared with the server |
+| `src/drawing/` | Drawing blocks. `strokes.ts` is the format, `pointer.ts` decides what draws and what scrolls |
+| `src/web/` | What only the web version does: installing, connecting by a scanned code, working offline |
 | `src/backup/` | Daily backups. `archive.ts` is the file format, `backups.ts` the schedule and restoring |
 | `server/` | The sync server, a Cloudflare Worker, with tests that sync several devices through it |
 | `src/import/` | Turns what the desktop shell reads from a OneNote file into notes |
@@ -31,6 +33,7 @@ Step 4 is not built yet. Update this list as they land.
 | `src-tauri/src/backup.rs` | Reads and writes the backup folder. The frontend can only name files in it, never paths |
 | `src-tauri/vendor/onenote/` | A OneNote parser from Joplin, under MPL-2.0. Its README lists our changes |
 | `src-tauri/icons/logo.png` | The original logo, 50 by 50 pixel art. The other icons, `public/icon.png` and `public/apple-touch-icon.png` are made from it. Scale it without smoothing |
+| `scripts/service-worker.js` | Keeps the web version working offline. `vite.config.ts` adds the list of files |
 | `scripts/next-version.mjs` | Picks the release version |
 | `.github/workflows/` | `ci.yml` checks, `release.yml` builds and publishes, `server.yml` deploys the sync server |
 
@@ -65,7 +68,21 @@ npm run server   # the sync server on this machine, at http://localhost:8787
   sends. Never add anything that needs a paid plan.
 - The apps' security policy only allows `https:`, so the desktop app cannot use a server on this machine. Use the browser
   with `npm run dev`.
-- When messages change shape, raise `VERSION` in `protocol.ts`. Server tables may already hold notes, so only extend them.
+- When messages change shape, or a page can contain a new kind of block, raise `VERSION` in `protocol.ts`. The editor
+  removes blocks it does not know, so an older app has to stop syncing until it is updated. Server tables may already hold notes, so only extend them.
+
+## How drawings work
+- A drawing block only holds an id. Its strokes are a Yjs array named `drawing:<id>` in the same page document, one entry
+  per stroke, so that strokes from two devices merge. Strokes are never changed, only added and removed.
+- Deleting the block leaves the strokes in the document, because undo needs them.
+- A pencil or mouse always draws. A finger draws until the device sees a pencil, and scrolls from then on.
+- Safari takes a pencil for scrolling or handwriting unless `touchmove` is prevented, which `pointer.ts` does.
+
+## How the web version works
+- The sync server hands it out from `dist`, at the same address. Its release is part of deploying the server.
+- The code under Sync is that address with the key behind `#`. On an iPhone, the Home Screen app cannot see what Safari
+  stored except cookies, so `link.ts` passes the key on in one.
+- A new version downloads in the background and starts at the next launch, or when the user presses **Restart to update**.
 
 ## How backups work
 - A backup is a zip with every page as Markdown, and in `restore/` the same pages as Yjs documents plus `index.json`.

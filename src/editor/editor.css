@@ -8,7 +8,8 @@
   gap: 2px;
   /* Above the title, which comes first in the page so that it is read first. */
   order: -1;
-  padding: 6px 10px;
+  /* The button for the notebooks sits in the corner. */
+  padding: 6px 10px 6px 42px;
 }
 .toolbar select { min-height: 28px; padding: 0 6px; }
 .toolbar .separator { background: var(--border); height: 18px; margin: 0 4px; width: 1px; }
@@ -32,7 +33,6 @@
   z-index: 1;
 }
 .table-tools button { min-height: 26px; padding: 0 8px; }
-.menu-button { order: -2; }
 
 /* The page */
 
@@ -108,7 +108,60 @@
   pointer-events: none;
 }
 
+/* Drawings */
+
+.drawing { border: 1px solid var(--border); border-radius: 12px; margin: 0.8em 0; overflow: hidden; }
+.drawing.active { border-color: var(--accent); }
+.drawing svg {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+  display: block;
+  touch-action: pan-x pan-y pinch-zoom;
+  user-select: none;
+  width: 100%;
+}
+/* Dots help to write in lines without getting in the way. */
+.drawing.active { background: radial-gradient(circle, var(--border) 1px, transparent 1.2px) 0 0 / 22px 22px; }
+.drawing .highlighter { opacity: 0.35; }
+.drawing text { fill: var(--muted); font-size: 20px; }
+.drawing-tools {
+  align-items: center;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  bottom: 14px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: center;
+  left: 50%;
+  max-width: calc(100% - 20px);
+  padding: 6px;
+  position: absolute;
+  transform: translateX(-50%);
+  width: max-content;
+  z-index: 1;
+}
+.drawing-tools .separator { background: var(--border); height: 22px; margin: 0 6px; width: 1px; }
+.drawing-tools .swatch { background: none; border-color: transparent; display: grid; min-height: 34px; padding: 0; place-items: center; width: 34px; }
+.drawing-tools .swatch::before { background: currentColor; border-radius: 50%; content: ""; height: 18px; width: 18px; }
+.drawing-tools .swatch[aria-pressed="true"] { border-color: currentColor; }
+.drawing-tools .dot { background: currentColor; border-radius: 50%; }
+
+@media (pointer: coarse) {
+  .toolbar { flex-wrap: nowrap; margin-left: 54px; overflow-x: auto; padding-left: 4px; }
+}
+@media (max-width: 700px), (max-width: 1000px) and (pointer: coarse) {
+  .toolbar { margin-left: 0; padding-left: 10px; }
+}
 @media (max-width: 700px) {
   .toolbar { flex-wrap: nowrap; overflow-x: auto; }
   .tiptap { padding: 4px 18px 40vh; }
+}
+/* On a phone the buttons go where the thumb is, above the keyboard. */
+@media (max-width: 700px) and (pointer: coarse) {
+  .toolbar { border-bottom: 0; border-top: 1px solid var(--border); order: 1; }
+  .table-tools, .drawing-tools { bottom: 70px; }
 }

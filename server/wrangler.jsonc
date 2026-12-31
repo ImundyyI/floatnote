@@ -4,6 +4,8 @@
   "main": "index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  // The web version, made by "npm run build". What is not a file in there goes to the Worker.
+  "assets": { "directory": "../dist" },
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   // The free plan only has the SQLite kind.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }]

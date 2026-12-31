@@ -1,11 +1,12 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import {
-  Bold, Code, Highlighter, Image, Italic, Link, List, ListOrdered, ListTodo, Minus, Palette, Quote, Redo2,
-  RemoveFormatting, Sigma, SquareCode, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, type LucideIcon,
+  Bold, Code, Highlighter, Image, Italic, Link, List, ListOrdered, ListTodo, Minus, Palette, PenLine, Quote,
+  Redo2, RemoveFormatting, Sigma, SquareCode, Strikethrough, Subscript, Superscript, Table, Underline, Undo2, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { Popup } from "../components/Popup";
+import { insertDrawing } from "../drawing/extension";
 import type { EditorPrompts } from "./commands";
 
 /** Highlighter colours. The text on them is dark. */
@@ -122,6 +123,7 @@ export function Toolbar({ editor, prompts, onLink }: { editor: Editor; prompts: 
         onClick={() => run().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
       />
       <Tool icon={Image} label="Image" onClick={prompts.image} />
+      <Tool icon={PenLine} label="Drawing" onClick={() => insertDrawing(editor)} />
       <Tool icon={Minus} label="Divider" onClick={() => run().setHorizontalRule().run()} />
 
       {active.table && (
