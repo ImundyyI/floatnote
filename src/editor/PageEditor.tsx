@@ -2,10 +2,13 @@ import type { Editor } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import { Placeholder } from "@tiptap/extensions";
 import { Selection } from "@tiptap/pm/state";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type * as Y from "yjs";
+import { DrawingView } from "../drawing/DrawingView";
+import { Drawing, packDrawings, unpackDrawings } from "../drawing/extension";
 import type { Assets } from "../store/assets";
+import { matches } from "../web/media";
 import type { EditorPrompts } from "./commands";
 import { CONTENT_FIELD } from "./content-field";
 import { looksLikeMarkdown, pageExtensions, plainText } from "./extensions";
@@ -77,6 +80,10 @@ export function PageEditor(props: {
       extensions: [
         ...pageExtensions({
           resolveImage: (src) => assets.url(src),
+          drawing: Drawing.extend({
+            addOptions: () => ({ doc }),
+            addNodeView: () => ReactNodeViewRenderer(DrawingView),
+          }),
           onMathClick: (node, pos) => {
             const dom = live.current?.view.nodeDOM(pos) as HTMLElement | null;
             const rect = dom?.getBoundingClientRect();
@@ -90,6 +97,8 @@ export function PageEditor(props: {
       ],
       editorProps: {
         attributes: { "aria-label": "Page contents" },
+        transformCopied: (slice) => packDrawings(doc, slice),
+        transformPasted: (slice) => unpackDrawings(doc, slice),
         handlePaste: (_, event) => {
           const editor = live.current;
           const data = event.clipboardData;
@@ -109,7 +118,8 @@ export function PageEditor(props: {
         },
         handleClick: (_, __, event) => {
           const url = (event.target as Element).closest("a")?.href;
-          if (!url || !(event.ctrlKey || event.metaKey)) return false;
+          // A touch screen has no Ctrl key to hold.
+          if (!url || !(event.ctrlKey || event.metaKey || matches("(pointer: coarse)"))) return false;
           openLink(url);
           return true;
         },

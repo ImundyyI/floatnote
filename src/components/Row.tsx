@@ -34,6 +34,7 @@ export interface RowActions {
  * @param props - Component props.
  * @param props.item - What it stands for.
  * @param props.title - Its title.
+ * @param props.placeholder - What to show when it has no title.
  * @param props.depth - How far to indent it.
  * @param props.selected - Whether it is open.
  * @param props.expanded - Whether its contents show, or undefined when there are none.
@@ -46,6 +47,7 @@ export interface RowActions {
 export function Row(props: {
   item: Ref;
   title: string;
+  placeholder?: string;
   depth: number;
   selected: boolean;
   expanded?: boolean;
@@ -56,7 +58,7 @@ export function Row(props: {
 }) {
   const { item, title, actions } = props;
   const [drop, setDrop] = useState<DropPlace | null>(null);
-  const label = title || "Untitled page";
+  const label = title || props.placeholder || "Untitled page";
   const renaming = actions.renaming?.kind === item.kind && actions.renaming.id === item.id;
 
   /**

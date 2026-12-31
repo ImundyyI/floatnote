@@ -4,6 +4,10 @@ on:
   # For setting up sync for the first time, without waiting for a release.
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version:
+        description: The version to show in the web version.
+        type: string
 
 permissions:
   contents: read
@@ -36,6 +40,13 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.setup.outputs.ready
+      - name: Build the web version
+        if: steps.setup.outputs.ready
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION" ]; then npm version --no-git-tag-version "$VERSION"; fi
+          npm run build
       - name: Deploy
         if: steps.setup.outputs.ready
         run: |

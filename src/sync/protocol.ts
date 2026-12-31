@@ -2,8 +2,12 @@
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 
-/** Raised when messages change shape, so that an old app and a new server notice. */
-const VERSION = 1;
+/**
+ * Goes up when messages change shape, and when pages can contain something new. An editor removes
+ * what it does not know, so an older app must stop syncing until it is updated.
+ * 2: drawings.
+ */
+const VERSION = 2;
 
 /** Name prefix of the entries that announce an image. The hash of the image follows. */
 export const ASSET_PREFIX = "asset:";
@@ -68,7 +72,7 @@ function readChanges(decoder: decoding.Decoder): Change[] {
 function open(bytes: Uint8Array): decoding.Decoder {
   const decoder = decoding.createDecoder(bytes);
   if (decoding.readVarUint(decoder) !== VERSION) {
-    throw new Error("This device and the sync server run different versions of FloatNote. Update both.");
+    throw new Error("This device and the sync server run different versions of FloatNote. Install the newest version on this device.");
   }
   return decoder;
 }

@@ -109,6 +109,33 @@ describe("Notes", () => {
     expect(library().pages[0]?.level).toBe(2);
   });
 
+  it("keeps quick notes in one notebook, on every device, and uses an empty page again", async () => {
+    const first = notes.quickNote();
+    expect(notes.quickNote()).toBe(first);
+    notes.setPageText(first, "Milk");
+    const second = notes.quickNote();
+    expect(second).not.toBe(first);
+    notes = await reopen();
+    expect(notes.quickNote()).toBe(second);
+    const other = await Notes.open(await Storage.open(`test-${name++}`));
+    other.quickNote();
+    expect(library().notebooks.map((n) => n.id)).toEqual(other.getSnapshot().library.notebooks.map((n) => n.id));
+  });
+
+  it("starts quick notes afresh after they went to the trash", async () => {
+    const page = notes.quickNote();
+    notes.setPageText(page, "Old");
+    const [notebook] = library().notebooks;
+    notes.trash("notebook", notebook!.id);
+    const next = notes.quickNote();
+    expect(library().pages.map((p) => p.id)).toEqual([next]);
+    expect(listTrash(notes.getSnapshot().raw).map((t) => t.item.id)).toEqual([page]);
+    await notes.purge("notebook", notebook!.id);
+    expect(library().pages).toHaveLength(0);
+    notes.quickNote();
+    expect(library().notebooks[0]!.title).toBe("Quick notes");
+  });
+
   it("restores a page together with its deleted section and notebook", () => {
     const { notebookId, sectionId, pageId } = notes.createNotebook();
     notes.trash("page", pageId);

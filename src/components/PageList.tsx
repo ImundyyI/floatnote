@@ -7,6 +7,7 @@ import { Row, type RowActions } from "./Row";
  * @param props - Component props.
  * @param props.section - The open section.
  * @param props.pages - Its pages, in order.
+ * @param props.texts - The text of every page, which names untitled ones.
  * @param props.selectedPage - The open page.
  * @param props.actions - What rows have in common.
  * @param props.onSelect - Called with the page the user chooses.
@@ -16,6 +17,7 @@ import { Row, type RowActions } from "./Row";
 export function PageList(props: {
   section: Section;
   pages: Page[];
+  texts: ReadonlyMap<string, string>;
   selectedPage: string | null;
   actions: RowActions;
   onSelect: (id: string) => void;
@@ -36,6 +38,7 @@ export function PageList(props: {
             key={page.id}
             item={{ kind: "page", id: page.id }}
             title={page.title}
+            placeholder={props.texts.get(page.id)?.slice(0, 60)}
             depth={page.level}
             selected={page.id === props.selectedPage}
             actions={props.actions}

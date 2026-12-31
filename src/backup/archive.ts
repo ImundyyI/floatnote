@@ -10,6 +10,7 @@ import { yXmlFragmentToProseMirrorRootNode } from "@tiptap/y-tiptap";
 import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate } from "fflate";
 import * as Y from "yjs";
 import { CONTENT_FIELD } from "../editor/content-field";
+import { drawStroke, strokesOf, toSvg } from "../drawing/strokes";
 import { pageExtensions, plainText } from "../editor/extensions";
 import { pageSchema, textOfPage } from "../editor/page-text";
 import { buildSectionTree, type SectionNode } from "../model/library";
@@ -106,9 +107,14 @@ let markdown: MarkdownManager | null = null;
  * @param doc - Its document. Use a copy, because reading drops anything the schema does not know.
  * @param imageFiles - File names of pictures, by hash.
  * @param depth - How many folders up from the page the zip file starts.
- * @returns The Markdown.
+ * @returns The Markdown, and the page's drawings as SVG files by name, which go beside it.
  */
-export function toMarkdown(title: string, doc: Y.Doc, imageFiles: ReadonlyMap<string, string>, depth: number): string {
+export function toMarkdown(
+  title: string,
+  doc: Y.Doc,
+  imageFiles: ReadonlyMap<string, string>,
+  depth: number,
+): { text: string; drawings: Map<string, string> } {
   markdown ??= new MarkdownManager({ extensions: pageExtensions() });
   const content = yXmlFragmentToProseMirrorRootNode(doc.getXmlFragment(CONTENT_FIELD), pageSchema);
   let body: string;
@@ -122,7 +128,13 @@ export function toMarkdown(title: string, doc: Y.Doc, imageFiles: ReadonlyMap<st
   // Right when the zip is unpacked into a folder of its own, beside `images`.
   const images = `${"../".repeat(depth + 1)}images/`;
   body = body.replace(/asset:([0-9a-f]{64})/g, (_, hash: string) => images + (imageFiles.get(hash) ?? hash));
-  return `# ${title || "Untitled page"}\n\n${body}\n`;
+  const drawings = new Map<string, string>();
+  body = body.replace(/\(drawing:([0-9a-f-]{36})\)/g, (_, id: string) => {
+    const strokes = strokesOf(doc, id).toArray().flatMap((data) => drawStroke(data) ?? []);
+    drawings.set(`${id}.svg`, toSvg(strokes));
+    return `(${id}.svg)`;
+  });
+  return { text: `# ${title || "Untitled page"}\n\n${body}\n`, drawings };
 }
 
 /**
@@ -170,7 +182,9 @@ export async function packNotes(notes: Notes): Promise<{ zip: Uint8Array; images
         }
         const file = `restore/${++count}.bin`;
         add(file, Y.encodeStateAsUpdate(doc));
-        add(`${[...path, fileName(j, page.title)].join("/")}.md`, strToU8(toMarkdown(page.title, doc, images, path.length)));
+        const { text, drawings } = toMarkdown(page.title, doc, images, path.length);
+        add(`${[...path, fileName(j, page.title)].join("/")}.md`, strToU8(text));
+        for (const [name, svg] of drawings) add([...path, name].join("/"), strToU8(svg));
         doc.destroy();
         pages.push({ title: page.title, level: page.level, file });
       }

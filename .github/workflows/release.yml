@@ -94,6 +94,8 @@ jobs:
 
   # Separate from the downloads, so that a problem at Cloudflare does not hold up a release.
   server:
-    needs: publish
+    needs: [version, publish]
     uses: ./.github/workflows/server.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
     secrets: inherit
