@@ -11,6 +11,7 @@ import {
   type DrawnStroke, type Stroke,
 } from "./strokes";
 import { getTools, setTools, useTools } from "./tools";
+import { pauseTyping } from "./typing";
 
 /** Marks changes made with the pen, so that undo covers them. */
 const FROM_PEN = "floatnote-pen";
@@ -24,6 +25,8 @@ const SIZES = [
   { size: 4, label: "Medium" },
   { size: 8, label: "Thick" },
 ];
+/** What can be pressed without putting the pen away: its tools, and undo and redo above the page. */
+const KEEPS_PEN = '.drawing-tools, .toolbar [aria-label^="Undo"], .toolbar [aria-label^="Redo"]';
 /** The highlighter's width. */
 const HIGHLIGHTER_SIZE = 20;
 /** The eraser's radius. */
@@ -60,6 +63,8 @@ export function DrawingView({ node, editor, extension, selected, deleteNode }: N
   /** The stroke being drawn, or the strokes being erased. */
   const current = useRef<{ stroke: Stroke } | { erased: Set<number> } | null>(null);
   const frame = useRef(0);
+  /** Lets the user type on the page again. Set while the drawing is being worked on. */
+  const resumeTyping = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     array.observe(changed);
@@ -120,7 +125,15 @@ export function DrawingView({ node, editor, extension, selected, deleteNode }: N
   const activate = useEffectEvent(() => {
     // Puts the on-screen keyboard away.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // Now rather than after rendering, or the system could still type the first stroke.
+    resumeTyping.current ??= pauseTyping(editor);
     setActive(true);
+  });
+  const deactivate = useEffectEvent(() => {
+    // Also right away, so that the press that got here can already put the cursor in the text.
+    resumeTyping.current?.();
+    resumeTyping.current = null;
+    setActive(false);
   });
   const isActive = useEffectEvent(() => active);
   const start = useEffectEvent((point: ScreenPoint, eraserEnd: boolean) => {
@@ -181,20 +194,24 @@ export function DrawingView({ node, editor, extension, selected, deleteNode }: N
 
   useEffect(() => {
     if (!active) return;
+    // A new drawing is active without having been pressed.
+    resumeTyping.current ??= pauseTyping(editor);
     /**
      * Puts the pen away when the user goes on elsewhere on the page.
      * @param event - The press.
      */
     const onPress = (event: PointerEvent) => {
+      // A palm that comes down beside the drawing during a stroke.
+      if (current.current && event.pointerType === "touch") return;
       const at = event.target as Element;
-      if (!wrapper.current?.contains(at) && !at.closest(".drawing-tools, .toolbar")) setActive(false);
+      if (!wrapper.current?.contains(at) && !at.closest(KEEPS_PEN)) deactivate();
     };
     /**
      * Runs the undo shortcuts, which the editor only handles while the cursor is in the text.
      * @param event - The key press.
      */
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActive(false);
+      if (event.key === "Escape") deactivate();
       const key = event.key.toLowerCase();
       if (editor.isFocused || !(event.ctrlKey || event.metaKey) || !["z", "y"].includes(key)) return;
       event.preventDefault();
@@ -206,6 +223,9 @@ export function DrawingView({ node, editor, extension, selected, deleteNode }: N
     return () => {
       window.removeEventListener("pointerdown", onPress, true);
       window.removeEventListener("keydown", onKey);
+      // The drawing may have been deleted while it was being worked on.
+      resumeTyping.current?.();
+      resumeTyping.current = null;
     };
   }, [active, editor]);
 
