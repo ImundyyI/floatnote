@@ -158,6 +158,8 @@
 }
 @media (max-width: 700px) {
   .toolbar { flex-wrap: nowrap; overflow-x: auto; }
+  /* Paragraph style moves behind strikethrough. Otherwise it pushes that button off the screen. */
+  .toolbar select, .toolbar [aria-label^="Strikethrough"] ~ * { order: 1; }
   .tiptap { padding: 4px 18px 40vh; }
 }
 /* On a phone the buttons go where the thumb is, above the keyboard. */
