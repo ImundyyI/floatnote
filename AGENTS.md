@@ -76,7 +76,9 @@ npm run server   # the sync server on this machine, at http://localhost:8787
   per stroke, so that strokes from two devices merge. Strokes are never changed, only added and removed.
 - Deleting the block leaves the strokes in the document, because undo needs them.
 - A pencil or mouse always draws. A finger draws until the device sees a pencil, and scrolls from then on.
-- Safari takes a pencil for scrolling or handwriting unless `touchmove` is prevented, which `pointer.ts` does.
+- Safari takes a pencil for scrolling unless `touchmove` is prevented, which `pointer.ts` does.
+- Scribble on iPad types what is drawn into any editable text under the pencil, and the page is always behind a
+  drawing. `typing.ts` therefore makes the page read-only while a drawing is being worked on. Only a real iPad has Scribble.
 
 ## How the web version works
 - The sync server hands it out from `dist`, at the same address. Its release is part of deploying the server.
